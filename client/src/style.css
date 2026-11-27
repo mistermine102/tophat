@@ -237,6 +237,14 @@ body {
 .th-taken.cg-wrap piece.th-new-kind {
   margin-left: 0.4rem;
 }
+/* PlayerBar: the strip is as wide as the room left; each piece overlaps the next more (down to -1.15rem) when
+   n × 1.6rem would not fit — (room − reserve) / n is what one piece may take */
+.th-taken-box {
+  container-type: inline-size;
+}
+.th-taken-box .th-taken.cg-wrap piece {
+  margin-right: clamp(-1.15rem, calc((100cqw - var(--reserve)) / var(--n) - 1.6rem), -0.55rem);
+}
 .th-taken.cg-wrap piece:first-child {
   margin-left: 0;
 }

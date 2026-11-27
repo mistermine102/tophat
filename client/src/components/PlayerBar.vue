@@ -32,6 +32,11 @@ const taken = computed(() => {
   const roles = capturedBy(props.fen, props.color);
   return roles.map((role, i) => ({ cls: `${role} ${theirs}`, newKind: i > 0 && roles[i - 1] !== role }));
 });
+// for the overlap: how many pieces, and the room the rest of the strip needs (gaps between kinds, the +N)
+const packing = computed(() => {
+  const kinds = taken.value.filter((p) => p.newKind).length;
+  return { '--n': String(Math.max(1, taken.value.length)), '--reserve': `${kinds * 0.4 + (ahead.value > 0 ? 2.6 : 0) + 0.6}rem` };
+});
 const ahead = computed(() => {
   if (!props.fen) return 0;
   const b = materialBalance(props.fen);
@@ -44,7 +49,14 @@ const ahead = computed(() => {
     <span class="h-3.5 w-3.5 shrink-0 rounded-full" :class="color === 'white' ? 'th-side-white' : 'th-side-black'" aria-hidden="true"></span>
     <span class="min-w-0 truncate text-[15px] font-semibold text-neutral-100" data-testid="player-name">{{ name }}</span>
     <span v-if="elo" class="text-[13px] tabular-nums text-neutral-400">({{ elo }})</span>
-    <span v-if="taken.length || ahead > 0" class="ml-1.5 flex min-w-0 items-center gap-2.5" title="Pieces taken so far" data-testid="player-taken">
+    <!-- takes the room up to the result badge; many pieces overlap more instead of running into it (style.css .th-taken-box) -->
+    <span
+      v-if="taken.length || ahead > 0"
+      class="th-taken-box ml-1.5 flex min-w-0 flex-1 items-center gap-2.5"
+      :style="packing"
+      title="Pieces taken so far"
+      data-testid="player-taken"
+    >
       <!-- chessground's piece art: <piece> elements inside a .cg-wrap (style.css .th-taken) -->
       <span class="cg-wrap th-taken">
         <component :is="'piece'" v-for="(p, i) in taken" :key="i" :class="[p.cls, { 'th-new-kind': p.newKind }]" />

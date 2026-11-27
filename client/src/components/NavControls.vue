@@ -1,24 +1,27 @@
 <script setup lang="ts">
+// The move controls under / next to the board. One row, or (twoRows, layout A's side column) two: the steps first —
+// previous / next the biggest — then flip, show best and the main button (Next mistake / Back to game).
+// Move sounds are switched in the header (CoachApp), the phone layout has its own toolbar (MobileToolbar).
 import { useSession } from '../stores/session';
 
-defineProps<{ canPrev: boolean; canNext: boolean; inSideLine: boolean; canMistake: boolean }>();
+defineProps<{ canPrev: boolean; canNext: boolean; inSideLine: boolean; canMistake: boolean; twoRows?: boolean }>();
 const emit = defineEmits<{ first: []; prev: []; next: []; last: []; flip: []; back: []; mistake: [] }>();
 // "Show best move" lives in the session (remembered), so every layout's controls share it
 const session = useSession();
 </script>
 
 <template>
-  <div class="flex items-center gap-2" data-testid="nav">
-    <button class="th-btn nav-btn" title="Start (Home)" aria-label="First move" :disabled="!canPrev" @click="emit('first')">
+  <div class="flex items-center gap-2" :class="{ 'nav-two': twoRows }" data-testid="nav">
+    <button class="th-btn nav-btn nav-step" title="Start (Home)" aria-label="First move" :disabled="!canPrev" @click="emit('first')">
       <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M4 4h2v12H4zM16 4v12L7 10z" /></svg>
     </button>
-    <button class="th-btn nav-btn" title="Previous (←)" aria-label="Previous move" :disabled="!canPrev" @click="emit('prev')">
+    <button class="th-btn nav-btn nav-step nav-big" title="Previous (←)" aria-label="Previous move" :disabled="!canPrev" @click="emit('prev')">
       <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M14 4v12L5 10z" /></svg>
     </button>
-    <button class="th-btn nav-btn" title="Next (→)" aria-label="Next move" :disabled="!canNext" @click="emit('next')">
+    <button class="th-btn nav-btn nav-step nav-big" title="Next (→)" aria-label="Next move" :disabled="!canNext" @click="emit('next')">
       <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M6 4v12l9-6z" /></svg>
     </button>
-    <button class="th-btn nav-btn" title="End (End)" aria-label="Last move" :disabled="!canNext" @click="emit('last')">
+    <button class="th-btn nav-btn nav-step" title="End (End)" aria-label="Last move" :disabled="!canNext" @click="emit('last')">
       <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M14 4h2v12h-2zM4 4v12l9-6z" /></svg>
     </button>
     <button class="th-btn nav-btn ml-1" title="Flip board (F) — the side at the bottom is “You”" aria-label="Flip board" data-testid="flip" @click="emit('flip')">
@@ -38,17 +41,6 @@ const session = useSession();
       <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 16L15 4M15 4H8.5M15 4v6.5" />
       </svg>
-    </button>
-    <button
-      class="th-btn nav-btn"
-      :title="session.state.sound ? 'Mute move sounds (M)' : 'Turn move sounds on (M)'"
-      aria-label="Move sounds"
-      :aria-pressed="session.state.sound"
-      data-testid="sound"
-      @click="session.toggleSound()"
-    >
-      <template v-if="session.state.sound"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" /><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.3a6.6 6.6 0 0 1 0 9.4" /></svg></template>
-      <template v-else><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" /><path d="M13.5 8l4 4M17.5 8l-4 4" /></svg></template>
     </button>
     <button
       v-if="!inSideLine"
@@ -78,6 +70,29 @@ const session = useSession();
 .nav-btn {
   width: 2.75rem;
   padding: 0;
+}
+/* two rows: the steps share the first row (previous / next wider), Next mistake fills the rest of the second */
+.nav-two {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+.nav-two .nav-step {
+  flex: 1 1 0;
+  width: auto;
+}
+.nav-two .nav-big {
+  flex-grow: 1.7;
+}
+.nav-two .nav-big svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.nav-two .ml-1 {
+  margin-left: 0;
+}
+.nav-two [data-testid='next-mistake'],
+.nav-two [data-testid='back-to-game'] {
+  flex: 1 1 100%; /* its own row, below: same gap as between the buttons */
 }
 .best-btn.is-on {
   background: var(--th-ink);

@@ -166,6 +166,19 @@ onBeforeUnmount(() => {
         </span>
         <span v-if="health && !health.ok" class="th-badge th-badge-bad" :title="health.error" data-testid="engine-down">Engine offline</span>
         <span v-if="session.state.connectionError" class="th-badge th-badge-bad" :title="session.state.connectionError">Connection lost</span>
+        <!-- move sounds (M); the phone layout has the button in its toolbar -->
+        <button
+          v-if="screen === 'game' && !phoneGame"
+          class="th-btn w-10 px-0!"
+          :title="session.state.sound ? 'Mute move sounds (M)' : 'Turn move sounds on (M)'"
+          aria-label="Move sounds"
+          :aria-pressed="session.state.sound"
+          data-testid="sound"
+          @click="session.toggleSound()"
+        >
+          <svg v-if="session.state.sound" viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" /><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.3a6.6 6.6 0 0 1 0 9.4" /></svg>
+          <svg v-else viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor" /><path d="M13.5 8l4 4M17.5 8l-4 4" /></svg>
+        </button>
         <button v-if="screen === 'game'" class="th-btn th-btn-primary" :class="{ 'h-8! px-2.5! py-0!': phoneGame }" :aria-label="phoneGame ? 'Open game' : undefined" data-testid="open-pgn" @click="showOpen()">
           <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4v12M4 10h12" /></svg>
           <template v-if="!phoneGame">Open<span class="max-sm:hidden"> game</span></template>
