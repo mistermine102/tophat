@@ -1,10 +1,11 @@
 // Phones (< 768px): the phone layout (layouts/MobileLayout.vue). One screen, no page scrolling: the board (with a slim
 // eval bar beside it) and the verdict both in view, nothing wider than the screen (also while the header shows the
-// analysis progress), the move controls in one row at the bottom, the move list reachable below the explanation.
+// analysis progress), the move controls in two rows right below the board, the move list reachable below the
+// explanation. Touch screens: text fields at 16px (iOS Safari zooms in on a smaller one).
 import { expect, test } from '@playwright/test';
 
 for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
-  test(`phone ${size.width}x${size.height}: one screen, board and verdict in view, controls at the bottom`, async ({ page }) => {
+  test(`phone ${size.width}x${size.height}: one screen, board and verdict in view, controls below the board`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto('/?mock=1');
     await page.getByTestId('pgn-sample').click();
@@ -25,10 +26,14 @@ for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
     // the eval bar beside the board, the board nearly as wide as the screen
     expect(bar.x + bar.width).toBeLessThanOrEqual(board.x);
     expect(board.width).toBeGreaterThan(size.width * 0.7);
-    // board, then the verdict, then the controls at the bottom of the screen
-    expect(verdict.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
-    expect(verdict.y + 20).toBeLessThan(nav.y);
-    expect(nav.y + nav.height).toBeLessThanOrEqual(size.height);
+    // board, then the controls (two rows: the steps, then Next mistake), then the verdict
+    expect(nav.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    expect(verdict.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+    expect(verdict.y + 20).toBeLessThan(size.height);
+    const step = (await page.getByLabel('Next move').boundingBox())!;
+    const mistake = (await page.getByTestId('next-mistake').boundingBox())!;
+    expect(mistake.y).toBeGreaterThanOrEqual(step.y + step.height);
+    expect(mistake.y + mistake.height).toBeLessThanOrEqual(nav.y + nav.height + 1);
     // the card has no separate header line: the move name sits next to the label
     await expect(page.getByTestId('verdict').getByTestId('move-name')).toContainText('...');
     await expect(page.getByTestId('eval-change')).toHaveCount(0);
@@ -41,3 +46,14 @@ for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
     await page.screenshot({ path: `e2e/screenshots/mobile-${size.width}x${size.height}.png` });
   });
 }
+
+test.describe('touch screen', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  test('text fields are 16px, so iOS Safari does not zoom in on focus', async ({ page }) => {
+    await page.goto('/?mock=1');
+    for (const id of ['cc-username', 'pgn-input']) {
+      const size = await page.getByTestId(id).evaluate((el) => getComputedStyle(el).fontSize);
+      expect(size, id).toBe('16px');
+    }
+  });
+});

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The phone layout (< 768px wide, instead of layout A): one screen, no page scrolling. Both players in one row, the
 // board as wide as the screen allows with a slim eval bar beside it (sized so the explanation keeps at least 130px of
-// height), then the explanation filling the rest and scrolling by itself (the verdict, "Moves here" when "Show best
-// move" is on, and the move list below them; swipe it left / right for the next / previous move), and the move
-// controls in one row at the bottom.
+// height), the move controls right below it in two rows like layout A's (NavControls), then the explanation filling
+// the rest and scrolling by itself (the verdict, "Moves here" when "Show best move" is on, and the move list below
+// them; swipe it left / right for the next / previous move). Move sounds are switched in the header.
 import { computed, ref, watch } from 'vue';
 import BoardView from '../components/BoardView.vue';
 import EvalBar from '../components/EvalBar.vue';
 import GameOverview from '../components/GameOverview.vue';
-import MobileToolbar from '../components/MobileToolbar.vue';
 import MoveList from '../components/MoveList.vue';
+import NavControls from '../components/NavControls.vue';
 import PlayersCompact from '../components/PlayersCompact.vue';
 import TopIdeas from '../components/TopIdeas.vue';
 import VerdictCard from '../components/VerdictCard.vue';
@@ -68,6 +68,22 @@ function onTouchEnd(e: TouchEvent) {
       </div>
     </div>
 
+    <NavControls
+      class="shrink-0 px-2 pt-2 pb-1"
+      two-rows
+      :can-prev="!!node?.parent"
+      :can-next="!!node?.children.length"
+      :in-side-line="!!session.state.tree?.inSideLine"
+      :can-mistake="session.nextMistakePly.value !== null"
+      @first="session.first()"
+      @prev="session.prev()"
+      @next="session.next()"
+      @last="session.last()"
+      @flip="session.flip()"
+      @back="session.backToGame()"
+      @mistake="session.nextMistake()"
+    />
+
     <div
       ref="explain"
       class="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-1.5"
@@ -80,16 +96,17 @@ function onTouchEnd(e: TouchEvent) {
       <TopIdeas />
       <MoveList class="max-h-[320px]" :side-lines="false" />
     </div>
-
-    <MobileToolbar class="h-10 shrink-0 px-2 pb-1.5" />
   </main>
 </template>
 
 <style scoped>
 /* The board: the screen's width minus the eval bar (14px), unless that leaves the explanation less than 130px
-   (the visible height minus the header 40, the players 24 and the toolbar 40). */
+   (the visible height minus the safe-area insets, the header 40, the players 24 and the two rows of controls 92). */
 .ml {
-  --ml-board: min(calc(100vw - 14px), calc(100dvh - 40px - 24px - 40px - 130px));
+  --ml-board: min(
+    calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right)),
+    calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px - 24px - 92px - 130px)
+  );
 }
 .ml-board {
   width: var(--ml-board);

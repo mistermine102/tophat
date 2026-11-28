@@ -9,7 +9,9 @@ defineProps<{ path: string }>();
 </script>
 
 <template>
-  <div class="min-h-full px-4 py-6 sm:py-10">
+  <!-- th-safe: inside the notch / home indicator (style.css) -->
+  <div class="th-safe min-h-full">
+  <div class="px-4 py-6 sm:py-10">
     <header class="mx-auto mb-6 flex max-w-3xl items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5">
         <TophatMark class="h-8 w-8" />
@@ -28,5 +30,6 @@ defineProps<{ path: string }>();
         </li>
       </ul>
     </nav>
+  </div>
   </div>
 </template>

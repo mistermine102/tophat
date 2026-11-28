@@ -87,7 +87,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       charset: 'utf-8',
-      viewport: 'width=device-width, initial-scale=1',
+      // viewport-fit=cover: the page fills the whole screen, style.css pads #app by the safe-area insets
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       // installable as an app (public/manifest.webmanifest; icons: scripts/make-icons.ts). No service worker: the
       // installed app loads from the network like the site does
       link: [

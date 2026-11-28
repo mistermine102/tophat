@@ -166,10 +166,11 @@ onBeforeUnmount(() => {
         </span>
         <span v-if="health && !health.ok" class="th-badge th-badge-bad" :title="health.error" data-testid="engine-down">Engine offline</span>
         <span v-if="session.state.connectionError" class="th-badge th-badge-bad" :title="session.state.connectionError">Connection lost</span>
-        <!-- move sounds (M); the phone layout has the button in its toolbar -->
+        <!-- move sounds (M) -->
         <button
-          v-if="screen === 'game' && !phoneGame"
+          v-if="screen === 'game'"
           class="th-btn w-10 px-0!"
+          :class="{ 'h-8! w-9!': phoneGame }"
           :title="session.state.sound ? 'Mute move sounds (M)' : 'Turn move sounds on (M)'"
           aria-label="Move sounds"
           :aria-pressed="session.state.sound"

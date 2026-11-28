@@ -830,12 +830,13 @@ link previews see real text and head tags (`lib/seo.ts`: title, description, can
 ### Phone layout
 
 Phones (`(max-width: 767px)`, `client/src/lib/phone.ts` `isPhone`) showing a game get `layouts/MobileLayout.vue` instead
-of layout A, under a slimmer header (40px, "+" for Open). One screen, no page scrolling (`#app`, in `pages/index.vue`, is `100dvh` on phones,
+of layout A, under a slimmer header (40px: move sounds, "+" for Open). One screen, no page scrolling (`#app`, in `pages/index.vue`, is `100dvh` on phones,
 so Safari's toolbars don't hide anything): `PlayersCompact` (both players in one row), the board as wide as the screen
-with a slim `EvalBar` beside it (no number; the board shrinks only to keep the explanation >= 130px), the explanation
+with a slim `EvalBar` beside it (no number; the board shrinks only to keep the explanation >= 130px), right below it
+`NavControls` in two rows like layout A's side column (steps, flip, show best; then Next mistake / Back to game), then the explanation
 filling the rest and scrolling by itself (`VerdictCard compact`: label, move name, sentence and points in one block, no
-mover / eval line; `TopIdeas`; the move list), swiped left / right for the next / previous move, and `MobileToolbar`
-(all controls in one row) at the bottom. `VerdictCard` is shared with layout A. Tested in `e2e/mobile.spec.ts`
+mover / eval line; `TopIdeas`; the move list), swiped left / right for the next / previous move. `#app` (and the text pages' `SitePage`) is padded by the
+safe-area insets (`viewport-fit=cover`), so nothing sits under the notch or the home indicator in the installed app. `VerdictCard` is shared with layout A. Tested in `e2e/mobile.spec.ts`
 (390x664 and 320x568). Chosen from four prototypes (move strip, bottom sheet, tabs, side buttons) on 2026-11-11.
 
 ## Client layouts (UI round: prototypes)

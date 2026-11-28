@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The move controls under / next to the board. One row, or (twoRows, layout A's side column) two: the steps first —
 // previous / next the biggest — then flip, show best and the main button (Next mistake / Back to game).
-// Move sounds are switched in the header (CoachApp), the phone layout has its own toolbar (MobileToolbar).
+// Move sounds are switched in the header (CoachApp). Phones (MobileLayout) use the two rows too, right below the board.
 import { useSession } from '../stores/session';
 
 defineProps<{ canPrev: boolean; canNext: boolean; inSideLine: boolean; canMistake: boolean; twoRows?: boolean }>();
