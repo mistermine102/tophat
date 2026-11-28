@@ -4,11 +4,13 @@
 // last looked up on the Open screen, else the server's guess (GameInfo.you).
 // Plain Vue reactivity; one instance per app (provided via `provide`/`inject`, see useSession()).
 import type { Color, GameInfo, GameSummary, MoveAnalysis, MoveIdea, Tone, TopMove } from '@chess-coach/shared';
+import { EXPLORER_BUCKETS, explorerKey, type ExplorerBucket, type ExplorerResult } from '@chess-coach/shared/explorer';
 import { computed, inject, reactive, watch, type InjectionKey } from 'vue';
 import { ApiError, type ApiClient, type Health, type Unsubscribe } from '../api/types';
 import { MoveTree, type TreeNode } from '../lib/moveTree';
 import { loadRecent, recentKey, rememberGame, type RecentGame } from '../lib/recent';
 import { loadChessComName, loadSide, saveChessComName, saveSide, sideOfName } from '../lib/sides';
+import { bucketForPlayer } from '../lib/explorer';
 import { LABELS } from '../lib/labels';
 import { computeSummary } from '../lib/summary';
 
@@ -43,10 +45,19 @@ export interface SessionOptions {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   /** Called when the loaded game changes (e.g. to update the URL). */
   onGameChange?: (id: string | null) => void;
+  /** (Explorer) What players played in a position (api/explorer.ts). Without it: no players' moves. */
+  explorer?: (fen: string, bucket: ExplorerBucket) => Promise<ExplorerResult>;
 }
 
 const SHOW_BEST_KEY = 'chess-coach:show-best';
 const SOUND_KEY = 'chess-coach:sound';
+const EXPLORER_BUCKET_KEY = 'chess-coach:explorer-bucket';
+
+function loadBucket(storage: Pick<Storage, 'getItem'> | null): ExplorerBucket | null {
+  const v = storage?.getItem(EXPLORER_BUCKET_KEY);
+  const b = v == null || v === '' ? NaN : Number(v);
+  return (EXPLORER_BUCKETS as readonly number[]).includes(b) ? (b as ExplorerBucket) : null;
+}
 
 /** (D1) A full (not provisional) analysis. */
 const isFinal = (a: MoveAnalysis | undefined): a is MoveAnalysis => !!a && !a.provisional;
@@ -89,6 +100,12 @@ export function createSession(api: ApiClient, opts: SessionOptions = {}) {
     topMoves: new Map<string, TopMove[] | 'error'>(),
     /** (Points) api.topIdeas results by FEN: what the top moves do; 'error' = no list for that position. */
     topIdeas: new Map<string, MoveIdea[] | 'error'>(),
+    /** (Explorer) Players' moves by `${bucket}|${position key}`; 'error' = none for that position. */
+    explorer: new Map<string, ExplorerResult | 'error'>(),
+    /** (Explorer) The rating bucket picked by hand (remembered); null = the reviewed player's own. */
+    explorerBucket: loadBucket(storage),
+    /** (Explorer) False once the service answered that it isn't there (static build without it). */
+    explorerAvailable: !!opts.explorer,
   });
 
   let unsubscribe: Unsubscribe | null = null;
@@ -170,6 +187,30 @@ export function createSession(api: ApiClient, opts: SessionOptions = {}) {
     if (ideas === 'error') return null;
     return ideas ?? 'pending';
   });
+
+  /** (Explorer) The rating bucket used: picked by hand, else the reviewed player's (their rating, Lichess scale), else 1600. */
+  const explorerBucketUsed = computed<ExplorerBucket>(() => {
+    if (state.explorerBucket !== null) return state.explorerBucket;
+    return (state.game && bucketForPlayer(state.game.headers, state.you)) ?? 1600;
+  });
+
+  /**
+   * (Explorer) What players in the bucket played in the position on the board, while "Show best move" is on: null =
+   * no explorer (no service, toggle off, failed), 'pending' while it is on its way.
+   */
+  const explorerHere = computed<ExplorerResult | 'pending' | null>(() => {
+    const node = current.value;
+    if (!node || !state.showBest || !state.explorerAvailable) return null;
+    const r = state.explorer.get(`${explorerBucketUsed.value}|${explorerKey(node.fen)}`);
+    if (r === 'error') return null;
+    return r ?? 'pending';
+  });
+
+  /** (Explorer) Pick the rating bucket by hand (null = back to the reviewed player's own). */
+  function setExplorerBucket(b: ExplorerBucket | null) {
+    state.explorerBucket = b;
+    storage?.setItem(EXPLORER_BUCKET_KEY, b === null ? '' : String(b));
+  }
 
   function toggleSound() {
     state.sound = !state.sound;
@@ -427,6 +468,33 @@ export function createSession(api: ApiClient, opts: SessionOptions = {}) {
     { immediate: true },
   );
 
+  // (Explorer) the players' moves in the position on the board, after the same short dwell as the arrows
+  let explorerTimer: ReturnType<typeof setTimeout> | null = null;
+  watch(
+    () => [state.showBest && state.explorerAvailable ? current.value?.fen : undefined, explorerBucketUsed.value] as const,
+    ([fen, bucket]) => {
+      if (explorerTimer) clearTimeout(explorerTimer);
+      explorerTimer = null;
+      const fetchMoves = opts.explorer;
+      if (!fen || !fetchMoves) return;
+      const key = `${bucket}|${explorerKey(fen)}`;
+      if (state.explorer.has(key)) return;
+      explorerTimer = setTimeout(() => {
+        explorerTimer = null;
+        if (state.explorer.has(key)) return;
+        fetchMoves(fen, bucket).then(
+          (r) => state.explorer.set(key, r),
+          (e: unknown) => {
+            // no service (404): the explorer is off for this session
+            if (e instanceof ApiError && e.status === 404) state.explorerAvailable = false;
+            state.explorer.set(key, 'error');
+          },
+        );
+      }, focusDebounceMs);
+    },
+    { immediate: true },
+  );
+
   watch(
     () => current.value?.id,
     () => {
@@ -522,6 +590,9 @@ export function createSession(api: ApiClient, opts: SessionOptions = {}) {
     bestHere,
     topHere,
     ideasHere,
+    explorerHere,
+    explorerBucketUsed,
+    setExplorerBucket,
     toggleShowBest,
     toggleSound,
     summary,

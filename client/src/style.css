@@ -63,6 +63,8 @@
   --th-bad: #b5402a;
   /* neutral board marks (layout A: "defended", "safe now"): neither good nor bad for you */
   --th-neutral: #3d6f8f;
+  /* (Explorer) what players play: the "% played" bars in "Moves here" */
+  --th-explorer: #2f7fb8;
   --th-stripe: rgba(150, 112, 78, 0.042);
   --th-sq-light: #f3e3c3;
   --th-sq-dark: #b98a5e;

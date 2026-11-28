@@ -3,12 +3,16 @@
 // numbers, same colours), with their scores. No sentences. Hovering a move highlights its squares.
 // (Brilliant lines) A sound sacrifice gets the Brilliant colour and "!!"; one from outside the engine's list comes
 // after it, below a thin rule.
+// (Explorer) What players at a rating played here (lib/explorer.ts): a "% played" bar on each engine move, and the
+// popular moves outside the engine's list below a rule. The rating picker and game count go at the bottom.
 import { computed } from 'vue';
 import { sideToMove } from '../lib/chess';
+import { engineWithShares, formatShare, humanRows } from '../lib/explorer';
 import { formatScore } from '../lib/format';
 import { LABELS } from '../lib/labels';
 import { topLabelFill } from '../lib/topArrows';
 import { useSession } from '../stores/session';
+import ExplorerFooter from './ExplorerFooter.vue';
 
 const session = useSession();
 const ideas = computed(() => session.ideasHere.value);
@@ -46,6 +50,17 @@ const rows = computed<Row[]>(() =>
 function highlight(uci: string | null) {
   session.setHighlight(uci ? [uci.slice(0, 2), uci.slice(2, 4)] : []);
 }
+
+// (Explorer)
+const explorer = computed(() => session.explorerHere.value);
+const result = computed(() => (explorer.value && explorer.value !== 'pending' ? explorer.value : null));
+const fen = computed(() => session.state.tree?.current.fen ?? '');
+/** The engine's moves' shares (same order as `rows`), null until the players' moves are in. */
+const shares = computed(() => (result.value ? engineWithShares(fen.value, session.topHere.value, result.value) : null));
+const human = computed(() => (result.value ? humanRows(fen.value, session.topHere.value, result.value) : []));
+/** Moves players often choose that aren't among the engine's: 5% or more, up to 3. */
+const alsoPlayed = computed(() => human.value.filter((r) => r.rank === null && r.share >= 0.05).slice(0, 3));
+const footerGames = computed(() => (explorer.value === 'pending' ? null : (result.value?.games ?? 0)));
 </script>
 
 <template>
@@ -80,9 +95,40 @@ function highlight(uci: string | null) {
           <span class="rank" :style="{ background: r.fill }" aria-hidden="true">{{ r.n }}</span>
           <b class="text-[14px]" :class="r.brilliant ? '' : 'text-neutral-100'" :style="r.brilliant ? { color: BRILLIANT.color } : undefined">{{ r.san }}<span v-if="r.brilliant" class="ml-0.5">{{ BRILLIANT.glyph }}</span></b>
           <span v-if="r.score" class="text-[12px] tabular-nums text-neutral-500">{{ r.score }}</span>
+          <!-- (Explorer) how often players chose it -->
+          <span v-if="explorer && footerGames !== 0" class="share ml-auto" data-testid="explorer-share">
+            <template v-if="shares">
+              <span class="share-bar"><i :style="{ width: `${Math.round((shares[i]?.share ?? 0) * 100)}%` }"></i></span>
+              <span class="share-pct">{{ formatShare(shares[i]?.share ?? 0) }}</span>
+            </template>
+            <span v-else class="th-skel h-2.5 w-14"></span>
+          </span>
         </div>
       </li>
+      <!-- (Explorer) popular, but not one of the engine's moves -->
+      <template v-if="explorer">
+        <li
+          v-for="(r, k) in alsoPlayed"
+          :key="r.uci"
+          :class="{ 'extra-row': k === 0 }"
+          data-testid="explorer-also"
+          :data-uci="r.uci"
+          @mouseenter="highlight(r.uci)"
+          @mouseleave="highlight(null)"
+        >
+          <div class="flex h-5 items-center gap-2">
+            <span class="rank rank-none" aria-hidden="true"></span>
+            <b class="text-[14px] text-neutral-300">{{ r.san }}</b>
+            <span class="text-[11px] text-neutral-500">not in the engine's top</span>
+            <span class="share ml-auto">
+              <span class="share-bar"><i :style="{ width: `${Math.round(r.share * 100)}%` }"></i></span>
+              <span class="share-pct">{{ formatShare(r.share) }}</span>
+            </span>
+          </div>
+        </li>
+      </template>
     </ol>
+    <ExplorerFooter v-if="explorer" class="mt-2" :games="footerGames" />
   </section>
 </template>
 
@@ -107,5 +153,35 @@ function highlight(uci: string | null) {
   font-size: 11px;
   font-weight: 700;
   color: #fff;
+}
+/* (Explorer) a players' move outside the engine's list: an empty, dashed dot */
+.rank-none {
+  border: 1.5px dashed color-mix(in srgb, var(--th-ink-soft) 45%, transparent);
+}
+/* how often players chose a move: a bar (--th-explorer) and its % */
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.share-bar {
+  display: block;
+  height: 6px;
+  width: 44px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--th-paper-2);
+}
+.share-bar i {
+  display: block;
+  height: 100%;
+  background: var(--th-explorer);
+}
+.share-pct {
+  width: 30px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--th-ink);
 }
 </style>
