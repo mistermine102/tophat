@@ -13,6 +13,11 @@ parallel. If you need to change a contract, update this file in the same commit 
   facts, labels, explanations, GameManager. Environment-neutral TypeScript: runs in the browser's analysis worker and
   in Node (tests, `core/scripts/*`, `bench/*`; `core/src/node.ts` sets up the Node environment). Node-only files:
   `src/node.ts`, `src/engine/node.ts`, `src/cache.ts` (sqlite, scripts/benchmarks only).
+- `explorer/` — the opening explorer ("Moves here": what players played): builds a SQLite database from Lichess'
+  monthly dumps and serves `GET /api/explorer` from it (Node-only; see `explorer/README.md`). Run by Node directly
+  (type stripping), so its files use erasable TypeScript and explicit `.ts` import extensions
+  (`allowImportingTsExtensions` in `tsconfig.base.json`); `shared/src/explorerCodec.ts`, which it shares with the
+  readers, does too.
 - `client/` — Nuxt 4 (Vue 3, Vite) + Tailwind 4 + TypeScript, `chessground` (board), `chessops` (rules/SAN/FEN/PGN);
   `client/src/worker/` hosts `core` in a Web Worker. See "Nuxt: pages and prerendering" below.
 - Chess logic library everywhere: **`chessops`** (Lichess, GPL-3). Do not add chess.js.
@@ -38,12 +43,16 @@ parallel. If you need to change a contract, update this file in the same commit 
 ```
 chess-coach/
   SPEC.md  ARCHITECTURE.md  PLAN.md  README.md  BACKLOG.md
-  package.json            # workspaces: shared, core, client; root scripts: start, dev, test, e2e, build, bench:*
+  package.json            # workspaces: shared, core, explorer, client; root scripts: start, dev, test, e2e, build, bench:*
   data/                   # gitignored: sqlite cache of the Node scripts/benchmarks, downloaded benchmark data
   shared/src/
     types.ts              # API + analysis types (below)
     settings.ts           # default thresholds/settings (below)
     winchance.ts          # cp/mate -> win%, move accuracy, game accuracy (Lichess formulas)
+    explorer.ts           # explorer contract: rating buckets, explorerKey(fen), ExplorerResult (GET /api/explorer)
+    explorerCodec.ts      # explorer database key (FNV-1a 64 of explorerKey) + move blob encoding, query checks
+  explorer/src/           # opening explorer (explorer/README.md): build.ts (CLI: dumps -> SQLite; worker.ts, chunk.ts,
+                          # pgn.ts, table.ts run files, merge.ts, zstd.ts frame index), db.ts (open + lookup), serve.ts (HTTP)
   core/src/               # environment-neutral analysis pipeline (browser worker + Node)
     engine/uci.ts         # Engine: UCI wrapper over a pluggable transport (UciSpawn)
     engine/node.ts        # Node transport (child process: Stockfish WASM via node, or STOCKFISH_PATH); Node-only

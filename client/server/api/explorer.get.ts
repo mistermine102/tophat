@@ -1,31 +1,31 @@
-// (Explorer prototype) GET /api/explorer?fen=<FEN>&bucket=<bucket> on the Nuxt dev server: the moves Lichess players
-// played in the position, from the sample built by `node scripts/explorer-sample.mjs` (data/explorer/sample.json,
-// or env EXPLORER_DATA). Stands in for the explorer service on the VPS; same answer (ExplorerResult). Not part of the
-// static build: there the request gets a 404 and the client shows no explorer.
+// (Explorer) GET /api/explorer?fen=<FEN>&bucket=<bucket> on the Nuxt dev server: the moves Lichess players played in
+// the position, from the explorer database (explorer/src/build.ts → data/explorer/explorer.db, or env EXPLORER_DB).
+// The same answer as the explorer service (explorer/src/serve.ts), which production runs behind the static site.
+// Not part of the static build. No database: 404, and the client shows no explorer.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createError, defineEventHandler, getQuery } from 'h3';
-import { EXPLORER_BUCKETS, explorerKey, type ExplorerBucket, type ExplorerResult } from '@chess-coach/shared/explorer';
+import { createError, defineEventHandler, getQuery, setResponseHeader } from 'h3';
+import type { ExplorerResult } from '@chess-coach/shared/explorer';
+import { parseExplorerQuery } from '@chess-coach/shared/explorerCodec';
+import { openExplorerDb, type ExplorerDb } from '@chess-coach/explorer/db';
 
-type Row = [uci: string, white: number, draws: number, black: number];
-interface Sample { positions: Record<string, Partial<Record<string, Row[]>>> }
-
-let sample: Sample | null | undefined;
-function load(): Sample | null {
-  if (sample !== undefined) return sample;
-  const file = process.env.EXPLORER_DATA ?? path.resolve(process.cwd(), '..', 'data', 'explorer', 'sample.json');
-  sample = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as Sample) : null;
-  return sample;
+let db: ExplorerDb | null = null;
+/** The database, reopened when the file was rebuilt. */
+function load(): ExplorerDb | null {
+  const file = process.env.EXPLORER_DB ?? path.resolve(process.cwd(), '..', 'data', 'explorer', 'explorer.db');
+  const mtime = fs.existsSync(file) ? fs.statSync(file).mtimeMs : null;
+  if (db && db.mtimeMs === mtime) return db;
+  db?.close();
+  db = mtime === null ? null : openExplorerDb(file);
+  return db;
 }
 
 export default defineEventHandler((event): ExplorerResult => {
   const data = load();
-  if (!data) throw createError({ statusCode: 404, statusMessage: 'No explorer data (run scripts/explorer-sample.mjs)' });
+  if (!data) throw createError({ statusCode: 404, statusMessage: 'No explorer database (run node explorer/src/build.ts)' });
   const q = getQuery(event);
-  const fen = typeof q.fen === 'string' ? q.fen : '';
-  const bucket = Number(q.bucket) as ExplorerBucket;
-  if (!fen || !EXPLORER_BUCKETS.includes(bucket)) throw createError({ statusCode: 400, statusMessage: 'fen and bucket required' });
-  const rows = data.positions[explorerKey(fen)]?.[String(bucket)] ?? [];
-  const moves = rows.map(([uci, white, draws, black]) => ({ uci, games: white + draws + black, white, draws, black }));
-  return { fen, bucket, games: moves.reduce((s, m) => s + m.games, 0), moves };
+  const parsed = parseExplorerQuery(q.fen, q.bucket);
+  if (typeof parsed === 'string') throw createError({ statusCode: 400, statusMessage: parsed });
+  setResponseHeader(event, 'Cache-Control', 'no-cache');
+  return data.lookup(parsed.fen, parsed.bucket);
 });

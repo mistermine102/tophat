@@ -42,6 +42,10 @@ allow) is left out of the build; to include it, build with the environment varia
 multi-threaded version (`?engine=full&threads=2`) also needs the host to send the cross-origin isolation headers
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`.
 
+The players' moves under "Moves here" (the opening explorer) need a small service next to the static site: the web
+server proxies `/api/explorer` to it. Without it the app works the same, minus those moves. Building its database
+from Lichess' game dumps and running it: `explorer/README.md`.
+
 ## Open a game from chess.com
 
 **By username (easiest):** in Chess Coach click **Open game** or the **Chess Coach** logo (it opens by itself the first

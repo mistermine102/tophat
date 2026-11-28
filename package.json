@@ -24,7 +24,8 @@
     "bench:browser": "tsx client/scripts/browser-profile.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build -w client",
-    "explorer:build": "node explorer/src/build.ts"
+    "explorer:build": "node explorer/src/build.ts",
+    "explorer:serve": "node explorer/src/serve.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

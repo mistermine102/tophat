@@ -1,13 +1,14 @@
 // (Explorer) "Moves here" shows what players played next to the engine's moves: a "% played" bar on each engine
 // move, popular moves outside the engine's list below a rule, and the rating picker + game count at the bottom.
 // Checked on a laptop and a phone in a few opening positions of the sample game.
-// Needs the explorer sample (node scripts/explorer-sample.mjs → data/explorer/sample.json): skipped without it.
+// Needs the explorer database (node explorer/src/build.ts <dump or slice> → data/explorer/explorer.db, which the dev
+// server's /api/explorer reads; env EXPLORER_DB for another file): skipped without it.
 // Screenshots: e2e/screenshots/explorer/<ply>-<size>.png (gitignored, not compared: for looking at).
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
-const SAMPLE = path.resolve(import.meta.dirname, '..', '..', 'data', 'explorer', 'sample.json');
+const DB = process.env.EXPLORER_DB ?? path.resolve(import.meta.dirname, '..', '..', 'data', 'explorer', 'explorer.db');
 const OUT = 'e2e/screenshots/explorer';
 /** After 2. Nf3 (Black to move), 4. c3 (Black), 4... Nf6 (White), 8... g5 (White: rare at 1000–1199, few or no games). */
 const PLIES = [3, 7, 8, 16];
@@ -16,7 +17,7 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844 },
 ];
 
-test.skip(!fs.existsSync(SAMPLE), 'no explorer sample (run node scripts/explorer-sample.mjs)');
+test.skip(!fs.existsSync(DB), 'no explorer database (run node explorer/src/build.ts)');
 
 async function openSample(page: Page) {
   await page.addInitScript(() => localStorage.setItem('chess-coach:show-best', '1'));

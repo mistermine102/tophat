@@ -1,6 +1,7 @@
 // (Explorer) What human players played in a position: Lichess rated games, counted per rating bucket.
-// The contract between the client and the explorer service (prototype: a dev-only Nuxt route over a sample; later a
-// service on the VPS over the processed Lichess database).
+// The contract between the client and the explorer service (explorer/src/serve.ts behind the site; the dev server's
+// route in dev), both answering from the database explorer/src/build.ts makes of the Lichess dumps.
+// No imports: plain Node (explorer/, type stripping) loads this file too.
 
 /** Lichess' rating buckets: each runs from its value to the next one (0 = under 1000, 2500 = 2500 and up). */
 export const EXPLORER_BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const;

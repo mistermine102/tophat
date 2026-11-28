@@ -16,7 +16,8 @@ export async function startSession(): Promise<Session> {
     void import('./lib/pieceSet').then((m) => m.installPieceSet('th-pieces', '.cg-wrap'));
   }
   const api = await createApiClient();
-  // (Explorer) dev server only, for now: its /api/explorer route answers from a local sample (scripts/explorer-sample.mjs)
-  const explorer = import.meta.dev ? (await import('./api/explorer')).fetchExplorer : undefined;
-  return createSession(api, { storage: localStorage, onGameChange: setGameParam, ...(explorer ? { explorer } : {}) });
+  // (Explorer) what players played: /api/explorer (the explorer service behind the site, the dev server's route in
+  // dev). A site without it answers 404 and the panel hides itself (stores/session.ts explorerAvailable)
+  const { fetchExplorer } = await import('./api/explorer');
+  return createSession(api, { storage: localStorage, onGameChange: setGameParam, explorer: fetchExplorer });
 }
