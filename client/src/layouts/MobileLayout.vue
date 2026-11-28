@@ -2,7 +2,7 @@
 // The phone layout (< 768px wide, instead of layout A): one screen, no page scrolling. Both players in one row, the
 // board as wide as the screen allows with a slim eval bar beside it (sized so the explanation keeps at least 130px of
 // height), the move controls right below it in two rows like layout A's (NavControls), then the explanation filling
-// the rest and scrolling by itself (the verdict, "Moves here" when "Show best move" is on, and the move list below
+// the rest and scrolling by itself (the verdict, "Moves here" when "Show best move" is on, the accuracy summary and the move list below
 // them; swipe it left / right for the next / previous move). Move sounds are switched in the header.
 import { computed, ref, watch } from 'vue';
 import BoardView from '../components/BoardView.vue';
@@ -11,6 +11,7 @@ import GameOverview from '../components/GameOverview.vue';
 import MoveList from '../components/MoveList.vue';
 import NavControls from '../components/NavControls.vue';
 import PlayersCompact from '../components/PlayersCompact.vue';
+import SummaryCompact from '../components/SummaryCompact.vue';
 import TopIdeas from '../components/TopIdeas.vue';
 import VerdictCard from '../components/VerdictCard.vue';
 import { isCheckmate, sideToMove } from '../lib/chess';
@@ -94,6 +95,7 @@ function onTouchEnd(e: TouchEvent) {
       <GameOverview v-if="atStart" />
       <VerdictCard v-else compact />
       <TopIdeas />
+      <SummaryCompact compact />
       <MoveList class="max-h-[320px]" :side-lines="false" />
     </div>
   </main>

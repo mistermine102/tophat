@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Compact game summary for the prototype layouts: per side accuracy and the error counts (?! ? ✕ ??) plus brilliant and great
-// moves, one row per player (name + colour dot; the side at the bottom of the board first).
+// moves, one row per player (name + colour dot; the side at the bottom of the board first). `compact` (the phone layout):
+// the name takes what is left of the row, the number and the counts tighter, so it fits a 320px screen.
 import type { Color, Label } from '@chess-coach/shared';
 import { computed } from 'vue';
 import { LABELS } from '../lib/labels';
@@ -9,6 +10,7 @@ import { useSession } from '../stores/session';
 import LabelGlyph from './LabelGlyph.vue';
 import LabelLegend from './LabelLegend.vue';
 
+defineProps<{ compact?: boolean }>();
 const session = useSession();
 const summary = computed(() => session.summary.value);
 const progress = computed(() => session.progress.value);
@@ -43,12 +45,12 @@ const complete = computed(() => progress.value.total > 0 && progress.value.done 
       <span v-if="!complete && progress.total" class="text-[11px] text-neutral-500" data-testid="summary-progress">partial · {{ progress.done }}/{{ progress.total }}</span>
     </div>
     <div v-for="r in rows" :key="r.who" class="flex items-center gap-2 py-0.5">
-      <span class="flex w-[7.5rem] min-w-0 items-center gap-1.5 text-[13px] font-semibold text-neutral-300" :title="r.name">
+      <span class="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-neutral-300" :class="compact ? 'flex-1' : 'w-[7.5rem]'" :title="r.name">
         <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="r.color === 'white' ? 'th-side-white' : 'th-side-black'"></span>
         <span class="truncate">{{ r.name }}</span>
       </span>
-      <span class="th-display w-14 text-right text-[22px] font-bold leading-tight tabular-nums text-neutral-50" :data-testid="r.who === 'You' ? 'acc-you' : 'acc-opp'">{{ r.acc }}</span>
-      <span class="ml-auto flex items-center gap-1.5">
+      <span class="th-display text-right font-bold leading-tight tabular-nums text-neutral-50" :class="compact ? 'w-11 text-[19px]' : 'w-14 text-[22px]'" :data-testid="r.who === 'You' ? 'acc-you' : 'acc-opp'">{{ r.acc }}</span>
+      <span class="ml-auto flex shrink-0 items-center" :class="compact ? 'gap-1' : 'gap-1.5'">
         <span
           v-for="c in r.counts"
           :key="c.l"

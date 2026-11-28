@@ -72,9 +72,10 @@ onBeforeUnmount(() => (open.value = false));
     >
       <span class="font-bold">?</span> Label guide
     </button>
+    <!-- phones: across the screen, under the header (the button can sit anywhere in the row) -->
     <div
       v-if="open"
-      class="th-panel absolute left-0 top-7 z-30 max-h-[calc(100vh-8rem)] w-[340px] overflow-y-auto p-3 text-left"
+      class="th-panel absolute left-0 top-7 z-30 max-h-[calc(100vh-8rem)] w-[340px] overflow-y-auto p-3 text-left max-md:fixed max-md:inset-x-4 max-md:top-[calc(env(safe-area-inset-top)+3.5rem)] max-md:max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-5rem)] max-md:w-auto"
       data-testid="legend"
     >
       <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">Move labels</div>

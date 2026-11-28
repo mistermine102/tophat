@@ -44,6 +44,21 @@ for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
     await expect(page.getByTestId('verdict').getByTestId('move-name')).toContainText('1.');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await page.screenshot({ path: `e2e/screenshots/mobile-${size.width}x${size.height}.png` });
+
+    // the accuracy summary sits right above the move list, within the screen's width; its label guide too
+    const summary = page.getByTestId('summary');
+    await summary.scrollIntoViewIfNeeded();
+    const sum = (await summary.boundingBox())!;
+    expect(sum.y + sum.height).toBeLessThanOrEqual((await list.boundingBox())!.y);
+    expect(sum.x + sum.width).toBeLessThanOrEqual(size.width);
+    await expect(page.getByTestId('acc-you')).toHaveText(/^\d+\.\d$/);
+    await expect(page.getByTestId('acc-opp')).toHaveText(/^\d+\.\d$/);
+    await page.screenshot({ path: `e2e/screenshots/mobile-${size.width}x${size.height}-summary.png` });
+    await summary.getByTestId('legend-button').click();
+    const legend = (await page.getByTestId('legend').boundingBox())!;
+    expect(legend.x).toBeGreaterThanOrEqual(0);
+    expect(legend.x + legend.width).toBeLessThanOrEqual(size.width);
+    expect(await fits()).toEqual([true, true]);
   });
 }
 
