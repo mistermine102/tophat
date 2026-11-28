@@ -77,14 +77,15 @@ const vars = computed(() => {
     '--pa-z': String(f.z),
     '--pa-zp': String(f.zp),
     '--pa-side': `${f.mode === 'wide' ? COL_A + 20 + COL_B : COL_A}px`,
+    '--pa-col': `${f.col}px`,
   };
 });
 </script>
 
 <template>
-  <main ref="root" class="pa flex min-h-0 flex-1 justify-center gap-5 p-4" :class="`pa-${mode}`" :style="vars" data-layout="a" :data-fit="mode">
+  <main ref="root" class="pa flex min-h-0 flex-1 items-center justify-center gap-5 p-4" :class="`pa-${mode}`" :style="vars" data-layout="a" :data-fit="mode">
     <!-- board column (stack: with the controls and the graph under the board) -->
-    <div class="flex shrink-0 flex-col gap-2">
+    <div class="pa-boardcol flex shrink-0 flex-col gap-2">
       <PlayerBar v-if="game" class="pa-player" :color="topColor" :headers="game.headers" :fen="node?.fen ?? null" :ending="ending" />
       <div class="-mt-1 flex gap-2">
         <div class="pa-board-h">
@@ -183,6 +184,19 @@ const vars = computed(() => {
 .pa-side {
   zoom: var(--pa-z);
   width: var(--pa-side);
+}
+/* Measured: the side columns are as tall as the board column (zoom scales lengths, so divided back), and the whole
+   block sits centred in <main>. On a tall screen the board stops at its max size; without this the columns ran on to
+   the bottom of the screen, the controls and graph far below the board. Fallback (unmeasured): the full height. */
+.pa-boardcol,
+.pa-side {
+  max-height: 100%;
+}
+.pa[style*='--pa-col'] .pa-side {
+  height: calc(var(--pa-col) / var(--pa-z));
+}
+.pa:not([style*='--pa-col']) {
+  align-items: stretch;
 }
 /* stack: the two columns run into one */
 .pa-stack .pa-side {

@@ -8,7 +8,9 @@
 // The side columns are zoomed as a whole (z: text, glyphs, buttons) in proportion to the height, up to MAX_Z; the
 // player bars by a milder zp. When width is short the zoom drops (down to 1) before the board shrinks.
 
-export type FitA = { mode: 'stack' | 'wide'; board: number; z: number; zp: number };
+// col: the board column's height (players + board, + the controls under it in 'stack'). The side columns are held to
+// it, so on a tall screen where the board stops at MAX_BOARD they don't run on below it (the block is centred instead).
+export type FitA = { mode: 'stack' | 'wide'; board: number; z: number; zp: number; col: number };
 
 const GAP = 20; // gap-5 between the columns
 const EVAL = 36; // eval bar + its gap, left of the board
@@ -18,8 +20,8 @@ const CONTROLS = 112; // stack: nav (36) + graph (52) + 3 × gap-2 (24) under th
 export const COL_A = 380; // the side column (stack) / the "this move" column (wide), at zoom 1
 export const COL_B = 280; // the move list column (wide), at zoom 1
 const MIN_BOARD = 300;
-const MAX_BOARD = 880;
-const MAX_Z = 1.35;
+const MAX_BOARD = 780;
+const MAX_Z = 1.25;
 // zoom per px of height: the column next to the board must still hold everything in it at its minimum heights.
 const H_PER_Z = { stack: 680, wide: 620 }; // wide: the controls in two rows (44 + 8 + 44)
 
@@ -34,7 +36,9 @@ function fit(mode: FitA['mode'], w: number, h: number): FitA {
   // width left for the columns with a full-height board; short → they give up zoom first
   z = Math.floor(Math.min(z, Math.max(1, (w - EVAL - GAP - byHeight(z)) / cols)) * 100) / 100;
   const board = Math.max(MIN_BOARD, Math.floor(Math.min(byHeight(z), w - EVAL - GAP - cols * z)));
-  return { mode, board, z: round2(z), zp: round2(zpOf(z)) };
+  const zp = round2(zpOf(z));
+  const col = Math.min(h, Math.ceil(board + 2 * BAR * zp + BARS_GAP + under));
+  return { mode, board, z: round2(z), zp, col };
 }
 
 export function fitLayoutA(w: number, h: number): FitA {

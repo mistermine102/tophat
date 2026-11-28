@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
     <header class="flex h-14 shrink-0 items-center gap-4 px-5 pt-1 max-sm:gap-2 max-sm:px-3" :class="{ 'h-10! pt-0!': phoneGame }">
       <div class="flex items-center gap-2">
         <button
-          class="-ml-1 flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/5"
+          class="-ml-1 flex items-center gap-2 rounded-lg px-1 py-0.5"
           title="Home: your chess.com games, paste a game, recently opened"
           data-testid="home"
           @click="showOpen()"

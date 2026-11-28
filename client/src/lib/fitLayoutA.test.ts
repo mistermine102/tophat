@@ -28,9 +28,19 @@ describe('fitLayoutA', () => {
     expect(main(1024, 700).mode).toBe('stack');
   });
 
-  it('the board stops at 880px, the zoom at 1.35', () => {
+  it('the board stops at 780px, the zoom at 1.25', () => {
     const f = main(3840, 2000);
-    expect(f.board).toBe(880);
-    expect(f.z).toBe(1.35);
+    expect(f.board).toBe(780);
+    expect(f.z).toBe(1.25);
+  });
+
+  it('a tall screen: the side columns are only as tall as the board column, not the whole screen', () => {
+    const f = main(2560, 1313);
+    expect(f.board).toBe(780);
+    expect(f.col).toBeLessThan(1313 - 56 - 32 - 200);
+    expect(f.col).toBeGreaterThanOrEqual(f.board);
+    // a laptop: the board fills the height, so do the columns
+    const l = main(1920, 868);
+    expect(l.col).toBeGreaterThan(868 - 56 - 32 - 4);
   });
 });
