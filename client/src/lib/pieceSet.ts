@@ -1,6 +1,6 @@
 // The Tophat piece set: Staunton pieces drawn like the rest of the page (an ink outline, flat two-tone shading, cream
-// and chocolate). Each piece is a few soft, chunky parts, each outlined, stacked on one shared base (the king set the
-// language); inner lines, eyes and the knight's mane go on top. The style (outline, shading, colours) is applied here,
+// and chocolate). Each piece is a few chunky planes, each outlined, stacked on one shared base (the king set the
+// language; he wears the logo's top hat); inner lines and eyes go on top. The style (outline, shading, colours) is applied here,
 // so one change restyles the whole set. The pieces are served to chessground as CSS background images
 // (pieceSetCss); roles without a design keep chessground's cburnett art.
 //
@@ -15,6 +15,8 @@ type Pt = [number, number];
 export interface Design {
   /** Filled, outlined shapes (path data), back to front. */
   parts: string[];
+  /** Indexes of parts filled in the accent colour (the king's hat band) instead of the piece colour. */
+  accent?: number[];
   /** Inner lines (path data), stroked in the detail colour. */
   lines?: string[];
   /** Small filled marks (eyes, nostrils) in the detail colour. */
@@ -28,53 +30,76 @@ function rrect(x: number, y: number, w: number, h: number, r: number): string {
   return `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${r} ${r} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${r} ${r} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${r} ${r} 0 0 1 ${f(x + r)} ${f(y)}Z`;
 }
 
-/** A circle as path data. */
-function circle(cx: number, cy: number, r: number): string {
-  return `M${f(cx - r)} ${f(cy)}A${r} ${r} 0 1 1 ${f(cx + r)} ${f(cy)}A${r} ${r} 0 1 1 ${f(cx - r)} ${f(cy)}Z`;
+// The set's language (the king's): straight-sided planes (trapezoids, wide at the top), a few rounded bars, inner cut
+// lines, each part outlined and stacked on one base. No perfect circles: rounded shapes are drawn (an egg, a curled
+// brim), so the pieces look drawn rather than put together from shapes.
+const BASE = rrect(22, 74, 56, 12.5, 6.25);
+
+/** Moves every point of a path written with M/L/Q/C/Z only. */
+function tx(d: string, fn: (p: Pt) => Pt): string {
+  return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => fn([+x, +y]).map(f).join(' '));
 }
 
-// The set's language: simple, plain parts (circles, straight-sided shapes, rounded bars), each outlined, stacked on
-// one base. No concave flares: straight sides keep the pieces plain.
-const BASE = rrect(22, 74, 56, 12.5, 6.25);
+/** Turns a point `deg` degrees about `c`. */
+function rotate(deg: number, c: Pt): (p: Pt) => Pt {
+  const a = (deg * Math.PI) / 180;
+  return ([x, y]) => [c[0] + (x - c[0]) * Math.cos(a) - (y - c[1]) * Math.sin(a), c[1] + (x - c[0]) * Math.sin(a) + (y - c[1]) * Math.cos(a)];
+}
 
 // ---------------------------------------------------------------- king
 
-// a cross on a crown (wide at the top), a collar, a body widening to the base
+// The Tophat mark's top hat (components/TophatMark.vue), drawn at y = 25 for its brim: a crown a little wider at the
+// top, a band (in the accent colour, like the logo's) and a curled brim. Tilted, like the logo's.
+const HAT_BRIM_Y = 27;
+const hat = (d: string) => tx(tx(d, ([x, y]) => [50 + (x - 50) * 0.98, HAT_BRIM_Y + (y - 25) * 0.98]), rotate(-7, [50, HAT_BRIM_Y]));
+
+// a top hat on a crown (wide at the top), a collar, a body widening to the base
 const KING: Design = {
   parts: [
-    'M45.5 3.5H54.5V9.5H61V18H54.5V27H45.5V18H39V9.5H45.5Z',
     'M38 52L31 76H69L62 52Z',
     BASE,
-    'M29 25H71L62.5 46H37.5Z',
+    'M31 27H69L62 46H38Z',
     rrect(31.5, 43, 37, 10, 5),
+    hat('M39.6 24.5L38 3Q50 1.2 62 3L60.4 24.5Z'),
+    hat('M38.85 13.2L61.15 13.2L60.4 24.5L39.6 24.5Z'),
+    hat('M25.5 24.2Q50 19.2 74.5 24.2Q74.2 29.2 50 28.6Q25.8 29.2 25.5 24.2Z'),
   ],
-  lines: ['M33.5 31.5H66.5'],
+  accent: [5],
+  lines: ['M34 33H66'],
 };
 
 // ---------------------------------------------------------------- pawn
 
-// a round head on a collar, a body widening to the base
+// the king without his crown, smaller: an egg-shaped head sitting in a dish (the king's crown, small, with its cut
+// line), a body widening to a narrower base than the other pieces' (the pawn is the smallest piece)
 const PAWN: Design = {
-  parts: ['M41.5 50L34 76H66L58.5 50Z', rrect(24, 74, 52, 12.5, 6.25), rrect(34, 44, 32, 9, 4.5), circle(50, 31, 12.8)],
+  parts: [
+    'M40 56L33 76H67L60 56Z',
+    rrect(24, 74, 52, 12.5, 6.25),
+    'M50 23.24C58.55 23.24 64.4 29.22 64.4 36.58C64.4 41.64 61.7 45.32 57.65 47.62L42.35 47.62C38.3 45.32 35.6 41.64 35.6 36.58C35.6 29.22 41.45 23.24 50 23.24Z',
+    'M32.5 45.5H67.5L61.5 56.5H38.5Z',
+  ],
+  lines: ['M36 50.5H64'],
 };
 
 // ---------------------------------------------------------------- knight
 
-// the classic "?" in a few plain strokes: up the front of the neck, the cut under the jaw, the jaw, the round muzzle,
-// the straight face, one ear, the arched crest and back
+// angular planes: up the chest, in to the throat, the jaw cut, the chin and a square muzzle, the long straight face,
+// one pointed ear, then the mane cut into the crest as four tufts flowing back (smaller down the neck) and the back.
+// Inside: the cheek, a nostril, the line where the mane meets the neck, an almond eye.
 const KNIGHT: Design = {
   parts: [
-    'M33 76C34.5 66 44.5 60 46.4 49.5' + // front of the neck
-      'L44 47.6' + // the cut under the jaw
-      'L22.5 56.4' + // jaw
-      'C15.8 59 10.4 54.6 10.6 48.6C10.8 45.4 12.4 42.6 15 40.6' + // muzzle
-      'L37.4 14.4' + // face
-      'L42.6 5.2L47.8 13.6' + // ear
-      'C66 14 80 28 80.6 46C81 60 79 68 76.4 76Z', // crest, back
+    'M30 76C31 69 36 62.5 42.5 57.5' + // chest
+      'L39.5 53.5L23 60' + // the throat, under the jaw
+      'Q16 62.5 13.5 57L11.5 49Q11 45 14 42.5' + // chin, mouth, nose
+      'L32 19' + // face
+      'L34.5 6L43.5 15.5' + // ear
+      'Q53 11.5 61 15.5L56.5 20Q67.5 18.5 72.5 26.5L67.5 29.5Q76.5 32 78.5 41.5L74.5 43.5Q79 49 79 56L76.6 57.5' + // mane
+      'C78 63.5 78.4 70 77.5 76Z', // back
     BASE,
   ],
-  lines: ['M53 18.6C66.6 21.4 74.4 32.6 75.2 46.4C75.8 57 74.6 66 72.4 72.6'],
-  dots: [circle(32.6, 26.4, 2.7)],
+  lines: ['M39.5 53.5C35 47 36 39.5 42 35', 'M15.5 47.5L19.5 45', 'M47 21C55 21 60.5 24 64 28.5'],
+  dots: ['M27.5 30.5Q31 26.5 35.5 27Q33.5 31.5 27.5 30.5Z'],
   // flatter light: the long jaw would get a heavy band under it
   shade: [-5, -2],
 };
@@ -106,17 +131,23 @@ export interface PiecePalette {
   ink: string;
   /** Inner lines and eyes. */
   detail: string;
+  /** The king's hat band (the logo's rust), and its shade. */
+  accent: string;
+  accentShade: string;
 }
 
+const RUST = { accent: '#b4572f', accentShade: '#8f3d1f' };
+
 export const WHITE_PALETTES = {
-  paper: { fill: '#fffaf0', shade: '#ecdcbc', ink: '#4a2e1f', detail: '#4a2e1f' },
-  ivory: { fill: '#fff6e2', shade: '#e6cfa6', ink: '#3b2418', detail: '#3b2418' },
+  paper: { fill: '#fffaf0', shade: '#ecdcbc', ink: '#4a2e1f', detail: '#4a2e1f', ...RUST },
+  ivory: { fill: '#fff6e2', shade: '#e6cfa6', ink: '#3b2418', detail: '#3b2418', ...RUST },
 } satisfies Record<string, PiecePalette>;
 
 export const BLACK_PALETTES = {
-  chocolate: { fill: '#5a3a28', shade: '#3e2617', ink: '#2e1b11', detail: '#f1e4c9' },
-  ink: { fill: '#3d2519', shade: '#2a170d', ink: '#24140b', detail: '#e9d6b4' },
-  rust: { fill: '#8f3d1f', shade: '#6a2a13', ink: '#3a1d10', detail: '#f6e3c8' },
+  chocolate: { fill: '#5a3a28', shade: '#3e2617', ink: '#2e1b11', detail: '#f1e4c9', ...RUST },
+  ink: { fill: '#3d2519', shade: '#2a170d', ink: '#24140b', detail: '#e9d6b4', ...RUST },
+  // a rust body: the band in the cream detail colour instead
+  rust: { fill: '#8f3d1f', shade: '#6a2a13', ink: '#3a1d10', detail: '#f6e3c8', accent: '#f6e3c8', accentShade: '#e2c9a6' },
 } satisfies Record<string, PiecePalette>;
 
 export const DEFAULT_STYLE: PieceStyle = {
@@ -146,11 +177,12 @@ export function designSvg(d: Design, color: PieceColor, style: PieceStyle = DEFA
     out.push(`<g transform="translate(0 3.2)" fill="${p.ink}" stroke="${p.ink}" stroke-width="${w}" stroke-linejoin="round">${d.parts.map((_, i) => use(i)).join('')}</g>`);
   }
   d.parts.forEach((_, i) => {
-    out.push(use(i, `fill="${p.fill}"`));
+    const [fill, shade] = d.accent?.includes(i) ? [p.accent, p.accentShade] : [p.fill, p.shade];
+    out.push(use(i, `fill="${fill}"`));
     if (style.shading) {
       // the part in the shade colour, then again in the fill colour moved towards the light: a crescent on the lower right
       defs.push(`<clipPath id="c${i}">${use(i)}</clipPath>`);
-      out.push(`<g clip-path="url(#c${i})">${use(i, `fill="${p.shade}"`)}${use(i, `fill="${p.fill}" transform="translate(${sx} ${sy})"`)}</g>`);
+      out.push(`<g clip-path="url(#c${i})">${use(i, `fill="${shade}"`)}${use(i, `fill="${fill}" transform="translate(${sx} ${sy})"`)}</g>`);
     }
     out.push(use(i, `fill="none" stroke="${p.ink}" stroke-width="${w}" stroke-linejoin="round"`));
   });
