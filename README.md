@@ -64,6 +64,9 @@ one is used.
 
 ## Using it
 
+- **On your phone like an app:** open the site (it must be HTTPS, e.g. tophat.pro) and install it. Android / Chrome:
+  menu → "Install app" (or "Add to Home screen"). iPhone / Safari: Share → "Add to Home Screen". It gets its own icon
+  and opens full screen, without the browser bar. It still needs an internet connection to open.
 - **Your side:** the side at the bottom of the board is "You". A game from your chess.com list opens on your side;
   a pasted game opens on the side whose player name matches the name in the chess.com box (else White). Wrong side?
   Flip the board (the ⇅ button or `F`) — "You" / "Opponent" switch with it, and the game remembers it. The players
