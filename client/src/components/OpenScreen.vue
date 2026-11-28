@@ -28,6 +28,8 @@ const ccName = ref(session.state.chessComName ?? '');
 const ccInput = ref<HTMLInputElement | null>(null);
 const ccRows = ref<ChessComRow[] | null>(null);
 const ccLoading = ref(false);
+/** Loading the first page for a name (not "Show more"): placeholder rows stand in for the list. */
+const ccLoadingFirst = ref(false);
 const ccError = ref<string | null>(null);
 const ccOpening = ref<string | null>(null);
 // "Show more games" asks the server for a longer list (it reads further back in the player's monthly archives)
@@ -56,6 +58,7 @@ async function loadChessCom(more = false) {
     return;
   }
   ccLoading.value = true;
+  ccLoadingFirst.value = !more;
   ccError.value = null;
   try {
     const res = await session.api.chessComGames(name, ccLimit.value);
@@ -68,6 +71,7 @@ async function loadChessCom(more = false) {
     ccError.value = (e as Error).message;
   } finally {
     ccLoading.value = false;
+    ccLoadingFirst.value = false;
   }
 }
 
@@ -188,7 +192,17 @@ function onPgnKey(e: KeyboardEvent) {
           <p v-if="ccError" class="mt-2 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300" data-testid="cc-error">
             {{ ccError }}
           </p>
-          <div v-if="ccRows?.length" class="mt-2 max-h-[45vh] overflow-y-auto rounded-xl bg-neutral-900/60 px-1 pb-1 ring-1 ring-white/10" data-testid="cc-games">
+          <!-- the games on their way: placeholder rows shaped like the list (a day, then result, side, opponent, kind) -->
+          <div v-if="ccLoadingFirst" class="mt-2 rounded-xl bg-neutral-900/60 px-1 pb-1 ring-1 ring-white/10" aria-busy="true" aria-label="Loading games" data-testid="cc-skeleton">
+            <span class="th-skel mx-2 mb-2 mt-3 h-3 w-20"></span>
+            <div v-for="i in 6" :key="i" class="flex items-center gap-2.5 px-2 py-1.5">
+              <span class="th-skel h-5 w-12 shrink-0 rounded-full!"></span>
+              <span class="th-skel h-3 w-3 shrink-0 rounded-full!"></span>
+              <span class="th-skel h-3.5" :style="{ width: `${[46, 34, 52, 40, 30, 44][i - 1]}%` }"></span>
+              <span class="th-skel ml-auto h-3 w-10"></span>
+            </div>
+          </div>
+          <div v-else-if="ccRows?.length" class="mt-2 max-h-[45vh] overflow-y-auto rounded-xl bg-neutral-900/60 px-1 pb-1 ring-1 ring-white/10" data-testid="cc-games">
             <section v-for="g in ccGroups" :key="g.day" data-testid="cc-day">
               <h3 class="sticky top-0 z-[1] bg-neutral-900 px-2 pb-1 pt-2 text-xs font-bold text-neutral-400">{{ g.label }}</h3>
               <ul class="space-y-0.5">
@@ -216,6 +230,15 @@ function onPgnKey(e: KeyboardEvent) {
                 </li>
               </ul>
             </section>
+            <!-- "Show more games" on its way -->
+            <div v-if="ccLoading" aria-hidden="true" data-testid="cc-more-skeleton">
+              <div v-for="i in 3" :key="i" class="flex items-center gap-2.5 px-2 py-1.5">
+                <span class="th-skel h-5 w-12 shrink-0 rounded-full!"></span>
+                <span class="th-skel h-3 w-3 shrink-0 rounded-full!"></span>
+                <span class="th-skel h-3.5" :style="{ width: `${[40, 52, 34][i - 1]}%` }"></span>
+                <span class="th-skel ml-auto h-3 w-10"></span>
+              </div>
+            </div>
             <div v-if="ccMore" class="px-2 pb-1 pt-2">
               <button class="th-btn th-btn-sm" :disabled="ccLoading || busy" data-testid="cc-more" @click="loadChessCom(true)">
                 <span v-if="ccLoading" class="h-3 w-3 animate-spin rounded-full border-2 border-neutral-300 border-t-transparent"></span>

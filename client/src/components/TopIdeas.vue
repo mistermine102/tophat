@@ -49,12 +49,21 @@ function highlight(uci: string | null) {
 </script>
 
 <template>
-  <section v-if="ideas !== null && rows.length" class="th-panel p-4" data-testid="top-ideas">
+  <!-- on while "Show best move" is: the moves still on their way show as placeholder rows, and the list is always at
+       least three rows high, so the panel neither disappears nor jumps while a position is evaluated -->
+  <section v-if="ideas !== null" class="th-panel p-4" data-testid="top-ideas">
     <div class="mb-2.5 flex items-center gap-2">
       <h3 class="text-xs font-semibold uppercase tracking-wide text-neutral-400">Moves here</h3>
       <span v-if="toMove" class="text-[12px] text-neutral-500">{{ toMove }} to move</span>
     </div>
-    <ol class="space-y-1.5">
+    <ol v-if="!rows.length" class="ideas-list space-y-1.5" aria-busy="true" aria-label="Finding the best moves" data-testid="top-ideas-skeleton">
+      <li v-for="i in 3" :key="i" class="flex h-5 items-center gap-2">
+        <span class="th-skel h-[18px] w-[18px] shrink-0 rounded-full!"></span>
+        <span class="th-skel h-3.5" :class="i === 1 ? 'w-10' : 'w-8'"></span>
+        <span class="th-skel h-3 w-7"></span>
+      </li>
+    </ol>
+    <ol v-else class="ideas-list space-y-1.5">
       <li
         v-for="(r, i) in rows"
         :key="r.uci"
@@ -67,7 +76,7 @@ function highlight(uci: string | null) {
         @mouseenter="highlight(r.uci)"
         @mouseleave="highlight(null)"
       >
-        <div class="flex items-center gap-2">
+        <div class="flex h-5 items-center gap-2">
           <span class="rank" :style="{ background: r.fill }" aria-hidden="true">{{ r.n }}</span>
           <b class="text-[14px]" :class="r.brilliant ? '' : 'text-neutral-100'" :style="r.brilliant ? { color: BRILLIANT.color } : undefined">{{ r.san }}<span v-if="r.brilliant" class="ml-0.5">{{ BRILLIANT.glyph }}</span></b>
           <span v-if="r.score" class="text-[12px] tabular-nums text-neutral-500">{{ r.score }}</span>
@@ -78,6 +87,10 @@ function highlight(uci: string | null) {
 </template>
 
 <style scoped>
+/* three rows (20px, 6px apart): the usual list, so its height doesn't change when the moves arrive */
+.ideas-list {
+  min-height: 72px;
+}
 .extra-row {
   margin-top: 0.5rem;
   padding-top: 0.5rem;

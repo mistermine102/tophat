@@ -336,3 +336,20 @@ body {
 .th-prose td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--th-paper-2); }
 .th-prose th { font-weight: 700; }
 .th-prose .cta { margin: 22px 0 4px; }
+
+/* Skeleton placeholders: where content is on its way (the chess.com games, "Moves here", the verdict), a block of
+   roughly its size with a soft shimmer, so nothing jumps when it arrives. Size it with utilities (h-3 w-24, rounded-full). */
+.th-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--th-paper-2) 0%, color-mix(in srgb, var(--th-paper-2) 45%, var(--th-paper)) 50%, var(--th-paper-2) 100%);
+  background-size: 200% 100%;
+  animation: th-skel 1.4s ease-in-out infinite;
+}
+@keyframes th-skel {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-skel { animation: none; }
+}

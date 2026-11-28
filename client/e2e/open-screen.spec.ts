@@ -69,3 +69,14 @@ test("a game that can't be opened: the Open screen says why", async ({ page }) =
   await expect(page.getByTestId('load-error')).toContainText('not found');
   expect(gameParam(page)).toBeNull();
 });
+
+test('chess.com games: placeholder rows while they load, then the list', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto('/?mock=1');
+  await page.getByTestId('cc-username').fill('coach_tester');
+  await page.getByTestId('cc-load').click();
+  await expect(page.getByTestId('cc-skeleton')).toBeVisible();
+  await expect(page.getByTestId('cc-game').first()).toBeVisible();
+  await expect(page.getByTestId('cc-skeleton')).toHaveCount(0);
+});

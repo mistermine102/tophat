@@ -130,3 +130,27 @@ test('show best move: "Moves here" lists the arrows\' moves with their scores, n
   await expect(page.getByTestId('top-ideas-pending')).toHaveCount(0, { timeout: 10_000 });
   await page.screenshot({ path: 'e2e/screenshots/show-best-ideas-start-1366x768.png' });
 });
+
+test('show best move: "Moves here" stays put while positions are evaluated (placeholder rows, no gap)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => localStorage.clear());
+  await openSample(page);
+  await expect(page.getByTestId('top-ideas')).toBeVisible();
+  // count the animation frames in which the panel is missing while stepping through the game
+  await page.evaluate(() => {
+    const w = window as unknown as { __missing: number; __watch: boolean };
+    w.__missing = 0;
+    w.__watch = true;
+    const tick = () => {
+      if (!document.querySelector('[data-testid="top-ideas"]')) w.__missing++;
+      if (w.__watch) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(60);
+  }
+  await expect(page.getByTestId('top-idea').first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __missing: number }).__missing)).toBe(0);
+});

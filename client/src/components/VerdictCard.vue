@@ -71,9 +71,16 @@ const sentence = computed(() => (m.a.value && m.verdict.value ? sentenceWithPoin
       <span class="h-3 w-3 animate-spin rounded-full border-2 border-neutral-500 border-t-transparent"></span>
       Working out why…
     </p>
-    <p v-else-if="!m.a.value" class="flex items-center gap-2 text-neutral-300" :class="compact ? 'text-[14px]' : 'mt-2 text-[15px]'">
-      <span class="h-4 w-4 animate-spin rounded-full border-2 border-neutral-500 border-t-transparent"></span>
-      Analysing {{ m.moveName.value }}…
-    </p>
+    <!-- placeholder lines where the label's sentence will be, so the card doesn't grow all at once -->
+    <div v-else-if="!m.a.value" :class="compact ? '' : 'mt-2'" aria-busy="true" data-testid="verdict-skeleton">
+      <p class="flex items-center gap-2 text-neutral-300" :class="compact ? 'text-[14px]' : 'text-[15px]'">
+        <span class="h-4 w-4 animate-spin rounded-full border-2 border-neutral-500 border-t-transparent"></span>
+        Analysing {{ m.moveName.value }}…
+      </p>
+      <div class="space-y-2" :class="compact ? 'mt-2 pl-6' : 'mt-3 pl-[42px]'" aria-hidden="true">
+        <span class="th-skel h-3 w-[85%]"></span>
+        <span class="th-skel h-3 w-[60%]"></span>
+      </div>
+    </div>
   </div>
 </template>
