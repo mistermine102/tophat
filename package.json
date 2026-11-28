@@ -10,6 +10,7 @@
   "workspaces": [
     "shared",
     "core",
+    "explorer",
     "client"
   ],
   "scripts": {
@@ -22,7 +23,8 @@
     "bench:engine": "npm run bench:engine -w core",
     "bench:browser": "tsx client/scripts/browser-profile.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build -w client"
+    "build": "npm run build -w client",
+    "explorer:build": "node explorer/src/build.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

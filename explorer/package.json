@@ -1,0 +1,25 @@
+{
+  "name": "@chess-coach/explorer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "description": "The opening explorer: builds a SQLite database of the moves players played (Lichess dumps) and serves GET /api/explorer from it. TypeScript run by Node directly (type stripping: erasable syntax only, explicit .ts imports).",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build:db": "node src/build.ts",
+    "serve": "node src/serve.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@chess-coach/shared": "*",
+    "chessops": "^0.15.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "vitest": "^5.0.5"
+  }
+}
