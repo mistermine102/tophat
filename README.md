@@ -82,8 +82,6 @@ one is used.
   start and end, `F` flips the board. You can also click a move in the move list or a point on the eval graph
   (the graph shows who was winning; dots mark mistakes).
 - **Next mistake** (or the `N` key) jumps straight to the next inaccuracy, mistake, miss or blunder.
-- **Key moments:** at the start position the right-hand panel lists every mistake and great move — click one to
-  jump there.
 - **Try your own moves:** drag a piece. This starts a *side line* (shown indented in the move list); your move is
   analysed too. **Back to game** returns to where you were in the game.
 - **Play a suggestion:** **Play it** next to "Try this" or "Engine's top" plays that move on the board. Hovering a

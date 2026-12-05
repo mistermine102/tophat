@@ -132,9 +132,11 @@ for (const size of SIZES) {
     await expect(page.getByTestId('label-card')).toContainText('Rd3#');
     await shot(page, '09-final-position', size.name);
 
-    // Start position: game overview with key moments; the board was flipped above, so White (BishopBlunder99) is "You".
+    // Start position: the game overview (no key moments list: "Next mistake" does that); the board was flipped above,
+    // so White (BishopBlunder99) is "You".
     await page.keyboard.press('Home');
-    await expect(page.getByTestId('key-moments')).toContainText('Blunder');
+    await expect(page.getByTestId('game-overview')).toBeVisible();
+    await expect(page.getByTestId('key-moments')).toHaveCount(0);
     await shot(page, '10-overview', size.name);
     await expect(page.getByTestId('board')).toHaveClass(/orientation-white/);
     await expect(page.getByTestId('summary')).toContainText('BishopBlunder99');

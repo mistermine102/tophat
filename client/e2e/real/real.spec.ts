@@ -64,13 +64,12 @@ test('chess.com PGN: board opens at once, analyses stream in, summary, checkmate
   await expect(page.getByTestId('eval-white')).toContainText('Black won by checkmate');
   await shot(page, '03-checkmate');
 
-  // overview with key moments; jump to the first one
+  // the overview; jump to the first mistake
   await page.keyboard.press('Home');
-  await expect(page.getByTestId('key-moments')).toBeVisible();
+  await expect(page.getByTestId('game-overview')).toBeVisible();
   await shot(page, '04-overview');
-  const moments = page.getByTestId('key-moments').locator('button');
-  if ((await moments.count()) > 0) {
-    await moments.first().click();
+  if (await page.getByTestId('next-mistake').isEnabled()) {
+    await page.getByTestId('next-mistake').click();
     await expect(page.getByTestId('label-reason')).toBeVisible();
     await shot(page, '05-key-moment');
   }

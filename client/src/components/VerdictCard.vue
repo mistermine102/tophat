@@ -3,15 +3,18 @@
 // label with its one sentence, the move's pros and cons (✓ / ✗, lib/verdict.ts verdictPoints), and the pending /
 // quick / failed states. Only the played move is explained; the engine's other moves are just listed (TopIdeas).
 // `compact` (phones): smaller type and padding, and no separate header line: the move name and a side-line badge sit
-// next to the label; the mover is in the players row and the eval in the eval bar.
-import { computed } from 'vue';
+// next to the label; the mover is in the players row and the eval in the eval bar. `summary`: the game's accuracy
+// summary at the top of the same card (layout A and the phone layout: no separate Accuracy panel). On phones the pros
+// and cons are folded away: the label and its full sentence, and "More" opens the points (stays open from move to move).
+import { computed, ref } from 'vue';
 import { useMove } from '../lib/useMove';
 import { sentenceWithPoints, verdictPoints } from '../lib/verdict';
 import { useSession } from '../stores/session';
 import LabelGlyph from './LabelGlyph.vue';
+import SummaryCompact from './SummaryCompact.vue';
 import ToneList from './ToneList.vue';
 
-withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
+const props = withDefaults(defineProps<{ compact?: boolean; summary?: boolean }>(), { compact: false, summary: false });
 const session = useSession();
 const m = useMove(session);
 const node = m.node;
@@ -25,11 +28,18 @@ const mover = computed(() => {
 const accent = computed(() => m.meta.value?.color ?? '#737373');
 // (Points) the move's pros and cons under the verdict; the sentence stays where the points don't already say it
 const points = computed(() => verdictPoints(m.a.value));
-const sentence = computed(() => (m.a.value && m.verdict.value ? sentenceWithPoints(m.a.value, m.verdict.value, points.value) : ''));
+// phones: the points folded (then the sentence is the whole one, not the part the points leave out)
+const expanded = ref(false);
+const hasPoints = computed(() => !!m.a.value && !!points.value?.lines.length);
+const showPoints = computed(() => hasPoints.value && (!props.compact || expanded.value));
+const sentence = computed(() =>
+  m.a.value && m.verdict.value ? sentenceWithPoints(m.a.value, m.verdict.value, showPoints.value ? points.value : null) : '',
+);
 </script>
 
 <template>
   <div v-if="node" class="th-panel" :class="compact ? 'px-3 py-2' : 'p-4'" :style="{ '--accent': accent }" data-testid="verdict-bubble">
+    <SummaryCompact v-if="summary" bare :compact="compact" class="border-b border-white/10" :class="compact ? 'mb-1.5 pb-1.5' : 'mb-2.5 pb-2'" />
     <div v-if="!compact" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-neutral-400">
       <span class="text-[14px] font-bold text-neutral-100">{{ m.moveName.value }}</span>
       <span v-if="mover" class="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-neutral-300" data-testid="mover">
@@ -56,11 +66,20 @@ const sentence = computed(() => (m.a.value && m.verdict.value ? sentenceWithPoin
     </div>
     <!-- (Points) pros and cons of the played move -->
     <ToneList
-      v-if="m.a.value && points"
+      v-if="showPoints && points"
       :lines="points.lines"
       :class="compact ? 'mt-1 pl-6 text-[14px]' : 'mt-2 pl-[42px]'"
       data-testid="verdict-points"
     />
+    <button
+      v-if="compact && hasPoints"
+      class="mt-0.5 ml-6 text-[12px] font-semibold text-neutral-400 underline decoration-dotted underline-offset-2"
+      :aria-expanded="expanded"
+      data-testid="verdict-more"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? 'Less' : 'More' }}
+    </button>
     <!-- no full analysis yet: its failure, the quick label's "working out why", or the spinner -->
     <div v-if="m.error.value && (!m.a.value || m.a.value.provisional)" class="mt-2 text-sm text-rose-300" data-testid="ply-error">
       <p>The analysis of this move failed: {{ m.error.value }}</p>

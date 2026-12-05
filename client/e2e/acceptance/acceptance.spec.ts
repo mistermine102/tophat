@@ -202,21 +202,17 @@ for (const g of GAMES) {
     log.add(`- analysis complete after ${((Date.now() - t0) / 1000).toFixed(0)} s (${last})`);
     if (g.full) await shot(page, `${g.key}-05-complete-ply12`);
 
-    // 6. overview + key moments
+    // 6. overview, then mistake to mistake ("Next mistake"; the overview has no key moments list)
     await page.keyboard.press('Home');
-    await expect(page.getByTestId('key-moments')).toBeVisible();
+    await expect(page.getByTestId('game-overview')).toBeVisible();
     await shot(page, `${g.key}-06-overview`);
     log.add(`- overview layout: ${await layout(page)}`);
     log.add(`- summary: ${(await page.getByTestId('summary').innerText()).replace(/\n+/g, ' / ')}`);
-    log.add(`- key moments: ${(await page.getByTestId('key-moments').innerText()).replace(/\n+/g, ' / ')}`);
-    const moments = page.getByTestId('key-moments').locator('button');
-    const n = await moments.count();
     log.add('');
-    log.add('## Key moments');
+    log.add('## Mistakes (Next mistake)');
     let played = false;
-    for (let i = 0; i < n; i++) {
-      await page.keyboard.press('Home');
-      await moments.nth(i).click();
+    for (let i = 0; await page.getByTestId('next-mistake').isEnabled(); i++) {
+      await page.getByTestId('next-mistake').click();
       await waitLabel(page);
       const name = (await page.getByTestId('label-name').innerText()).trim();
       log.add(`- **${i + 1}. ${name}**\n    ${await panelText(page)}\n    layout: ${await layout(page)}`);
@@ -274,10 +270,10 @@ for (const g of GAMES) {
     await page.setViewportSize(BIG);
     await page.keyboard.press('Home');
     await shot(page, `${g.key}-12-overview`);
-    if (n) {
-      await moments.nth(n - 1).click();
+    if (await page.getByTestId('next-mistake').isEnabled()) {
+      await page.getByTestId('next-mistake').click();
       await waitLabel(page);
-      await shot(page, `${g.key}-13-last-moment`);
+      await shot(page, `${g.key}-13-first-mistake`);
       log.add(`- 1920 layout: ${await layout(page)}`);
     }
     log.save(g.key);

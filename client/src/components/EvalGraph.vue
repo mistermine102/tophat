@@ -135,7 +135,7 @@ const hoverInfo = computed(() => {
       v-for="mk in marks"
       :key="mk.ply"
       class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-      :class="n > 80 ? 'h-1.5 w-1.5 ring-1 ring-[var(--th-paper)]' : 'h-2.5 w-2.5 ring-2 ring-[var(--th-paper)]'"
+      :class="n > 80 ? 'h-[5px] w-[5px]' : 'h-[7px] w-[7px]'"
       :style="{ left: `${mk.left}%`, top: `clamp(6px, ${mk.top}%, calc(100% - 6px))`, background: mk.color }"
       :title="mk.title"
       :data-label="mk.label"

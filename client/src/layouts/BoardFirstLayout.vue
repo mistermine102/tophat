@@ -20,7 +20,6 @@ import GameOverview from '../components/GameOverview.vue';
 import MoveList from '../components/MoveList.vue';
 import NavControls from '../components/NavControls.vue';
 import PlayerBar from '../components/PlayerBar.vue';
-import SummaryCompact from '../components/SummaryCompact.vue';
 import TopIdeas from '../components/TopIdeas.vue';
 import VerdictCard from '../components/VerdictCard.vue';
 
@@ -121,10 +120,10 @@ const vars = computed(() => {
     <div class="pa-side flex min-h-0 shrink-0">
       <!-- this move: summary, the verdict card, "Moves here" (wide: the controls and the graph below) -->
       <div class="pa-col-a flex min-h-0 flex-col gap-3">
-        <SummaryCompact />
-        <div class="pa-explain shrink-0 overflow-y-auto" :class="{ 'pa-explain-short': ideasOn }" data-testid="explanation">
-          <GameOverview v-if="!node || node.ply === 0" />
-          <VerdictCard v-else />
+        <!-- the accuracy summary is at the top of the game card / the verdict card, not a panel of its own -->
+        <div class="pa-explain shrink-0 overflow-y-auto" :class="{ 'pa-explain-short': ideasOn && node && node.ply !== 0 }" data-testid="explanation">
+          <GameOverview v-if="!node || node.ply === 0" summary />
+          <VerdictCard v-else summary />
         </div>
         <TopIdeas class="pa-ideas min-h-0 overflow-y-auto" />
         <!-- wide: the controls and the graph at the bottom, right next to the board -->
@@ -222,7 +221,7 @@ const vars = computed(() => {
   max-height: 62%;
 }
 .pa-explain-short {
-  max-height: 34%;
+  max-height: 48%; /* the accuracy summary is in this card too */
 }
 /* wide: the controls take room at the bottom of this column, so the verdict / game card (it scrolls) gives way too
    rather than push them off the screen */
